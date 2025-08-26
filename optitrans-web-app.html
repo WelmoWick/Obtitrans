@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ObtiTrans - Transporte Escolar Inteligente</title>
+    
+    <!-- Google Maps API - IMPORTANTE: Reemplaza YOUR_API_KEY con tu clave de API de Google Maps -->
+    <!-- Obtén tu clave en: https://console.cloud.google.com/google/maps-apis -->
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDKJwSaHa5M_vLV2OXPYKzjPGYagSKioEI&libraries=places&callback=initMap"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-color: #FFC107;
+            --secondary-color: #2196F3;
+            --success-color: #4CAF50;
+            --danger-color: #F44336;
+            --dark-color: #333333;
+            --light-bg: #F5F5F5;
+            --border-radius: 12px;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-decoration: none;
+            animation: pulse 2s infinite;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--dark-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Main Container */
+        .main-container {
+            margin-top: 80px;
+            padding: 2rem;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Landing Section */
+        .landing-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .landing-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 3rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            color: var(--dark-color);
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 2rem;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Auth Forms */
+        .auth-section {
+            display: none;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .auth-section.active {
+            display: block;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-title {
+            font-size: 2rem;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .user-type-selector {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            justify-content: center;
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid var(--light-bg);
+            background: white;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .type-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--dark-color);
+            font-weight: 600;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--light-bg);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--light-bg);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            background: #FFB300;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.3);
+        }
+
+        /* Dashboard */
+        .dashboard-section {
+            display: none;
+        }
+
+        .dashboard-section.active {
+            display: block;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+        }
+
+        .sidebar {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            height: fit-content;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-item {
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-item:hover {
+            background: var(--light-bg);
+            transform: translateX(5px);
+        }
+
+        .sidebar-item.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .content-area {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Map Container */
+        #map {
+            width: 100%;
+            height: 500px;
+            border-radius: var(--border-radius);
+            margin-bottom: 2rem;
+        }
+
+        .route-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .route-input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid var(--light-bg);
+            border-radius: var(--border-radius);
+        }
+
+        /* Route Card */
+        .route-card {
+            background: var(--light-bg);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .route-card:hover {
+            transform: translateX(10px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .route-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--dark-color);
+        }
+
+        .route-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .status-inactive {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .route-info {
+            display: flex;
+            gap: 2rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* Rating System */
+        .rating-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .star {
+            color: #ddd;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .star.filled {
+            color: var(--primary-color);
+        }
+
+        .star:hover {
+            transform: scale(1.2);
+        }
+
+        .rating-text {
+            margin-left: 0.5rem;
+            color: #666;
+        }
+
+        /* Student List */
+        .student-list {
+            margin-top: 2rem;
+        }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--light-bg);
+            border-radius: var(--border-radius);
+            margin-bottom: 0.75rem;
+        }
+
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .student-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .student-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+        }
+
+        .status-onboard {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .status-waiting {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* Emergency Button */
+        .emergency-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+            animation: pulse-emergency 2s infinite;
+            z-index: 999;
+        }
+
+        @keyframes pulse-emergency {
+            0% { transform: scale(1); box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3); }
+            50% { transform: scale(1.1); box-shadow: 0 5px 20px rgba(244, 67, 54, 0.5); }
+            100% { transform: scale(1); box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3); }
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            animation: slideIn 0.3s ease;
+            z-index: 1001;
+        }
+
+        .notification.show {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        .notification-icon {
+            font-size: 1.5rem;
+        }
+
+        .notification.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .notification.warning {
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .notification.error {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            color: var(--dark-color);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #999;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: flex;
+                overflow-x: auto;
+                padding: 1rem;
+            }
+
+            .sidebar-menu {
+                display: flex;
+                gap: 1rem;
+            }
+
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .route-controls {
+                flex-direction: column;
+            }
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid var(--light-bg);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Driver Profile */
+        .driver-profile {
+            background: var(--light-bg);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .driver-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .driver-avatar {
+            width: 60px;
+            height: 60px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .driver-info h3 {
+            color: var(--dark-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .driver-info p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .vehicle-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #ddd;
+        }
+
+        .vehicle-detail {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .vehicle-label {
+            font-size: 0.8rem;
+            color: #999;
+            margin-bottom: 0.25rem;
+        }
+
+        .vehicle-value {
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        /* Stop Marker */
+        .stop-marker {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: white;
+            border-radius: var(--border-radius);
+            margin-bottom: 0.75rem;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .stop-number {
+            width: 30px;
+            height: 30px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 1rem;
+        }
+
+        .stop-details {
+            flex: 1;
+        }
+
+        .stop-name {
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .stop-time {
+            font-size: 0.875rem;
+            color: #666;
+        }
+
+        .stop-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .stop-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .stop-btn.arrived {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .stop-btn.pending {
+            background: var(--light-bg);
+            color: var(--dark-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="nav-container">
+            <a href="#" class="logo" onclick="showSection('landing')">
+                <div class="logo-icon">🚌</div>
+                <span>ObtiTrans</span>
+            </a>
+            <div class="nav-menu">
+                <button class="nav-btn btn-secondary" id="loginBtn" onclick="showSection('login')">Iniciar Sesión</button>
+                <button class="nav-btn btn-primary" id="registerBtn" onclick="showSection('register')">Registrarse</button>
+                <button class="nav-btn btn-primary" id="logoutBtn" style="display:none;" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Landing Section -->
+        <section class="landing-section active" id="landing">
+            <div class="hero-section">
+                <h1 class="hero-title">🚌 ObtiTrans Melgar</h1>
+                <p class="hero-subtitle">Sistema Inteligente de Transporte Escolar para Melgar, Tolima</p>
+                <div style="display: flex; gap: 1rem; justify-content: center;">
+                    <button class="submit-btn" style="width: auto; padding: 1rem 2rem;" onclick="showSection('register')">
+                        Comenzar Ahora
+                    </button>
+                    <button class="nav-btn btn-secondary" onclick="showDemo()">
+                        Ver Demo
+                    </button>
+                </div>
+            </div>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📍</div>
+                    <h3>Seguimiento en Tiempo Real</h3>
+                    <p>Visualiza la ubicación exacta del transporte escolar en el mapa, similar a Uber o Didi.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔔</div>
+                    <h3>Notificaciones Instantáneas</h3>
+                    <p>Recibe alertas cuando el bus esté cerca de tu parada o cuando tu hijo suba/baje.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⭐</div>
+                    <h3>Calificación de Servicio</h3>
+                    <p>Evalúa y comenta sobre el servicio para mejorar continuamente la calidad.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🚨</div>
+                    <h3>Botón de Emergencia</h3>
+                    <p>Acceso rápido a contactos de emergencia y notificación inmediata a las autoridades.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">👨‍👩‍👧‍👦</div>
+                    <h3>Gestión Familiar</h3>
+                    <p>Administra múltiples hijos y rutas desde una sola cuenta familiar.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔒</div>
+                    <h3>Seguridad Garantizada</h3>
+                    <p>Datos protegidos y acceso controlado solo para usuarios autorizados.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Login Section -->
+        <section class="auth-section" id="login">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2 class="auth-title">Iniciar Sesión</h2>
+                    <p>Accede a tu cuenta de ObtiTrans</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label">Correo Electrónico</label>
+                        <input type="email" class="form-input" placeholder="correo@ejemplo.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" class="form-input" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="submit-btn">Iniciar Sesión</button>
+                </form>
+                <p style="text-align: center; margin-top: 1rem;">
+                    ¿No tienes cuenta? <a href="#" onclick="showSection('register')" style="color: var(--primary-color);">Regístrate</a>
+                </p>
+            </div>
+        </section>
+
+        <!-- Register Section -->
+        <section class="auth-section" id="register">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2 class="auth-title">Registro</h2>
+                    <p>Crea tu cuenta en ObtiTrans</p>
+                </div>
+                
+                <div class="user-type-selector">
+                    <button class="type-btn active" onclick="selectUserType('parent')">
+                        👨‍👩‍👧 Padre/Madre
+                    </button>
+                    <button class="type-btn" onclick="selectUserType('driver')">
+                        🚌 Conductor
+                    </button>
+                </div>
+
+                <form onsubmit="handleRegister(event)" id="registerForm">
+                    <!-- Common Fields -->
+                    <div class="form-group">
+                        <label class="form-label">Nombre Completo</label>
+                        <input type="text" class="form-input" name="fullName" placeholder="Juan Pérez" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Correo Electrónico</label>
+                        <input type="email" class="form-input" name="email" placeholder="correo@ejemplo.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Teléfono</label>
+                        <input type="tel" class="form-input" name="phone" placeholder="3001234567" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" class="form-input" name="password" placeholder="••••••••" required>
+                    </div>
+
+                    <!-- Parent Specific Fields -->
+                    <div id="parentFields">
+                        <div class="form-group">
+                            <label class="form-label">Nombre del Hijo/a</label>
+                            <input type="text" class="form-input" name="childName" placeholder="María Pérez">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Colegio</label>
+                            <select class="form-select" name="school">
+                                <option>I.E. Técnica Sumapaz</option>
+                                <option>Colegio San José</option>
+                                <option>Liceo Moderno</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Grado</label>
+                            <select class="form-select" name="grade">
+                                <option>Preescolar</option>
+                                <option>Primero</option>
+                                <option>Segundo</option>
+                                <option>Tercero</option>
+                                <option>Cuarto</option>
+                                <option>Quinto</option>
+                                <option>Sexto</option>
+                                <option>Séptimo</option>
+                                <option>Octavo</option>
+                                <option>Noveno</option>
+                                <option>Décimo</option>
+                                <option>Once</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Driver Specific Fields -->
+                    <div id="driverFields" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Número de Licencia</label>
+                            <input type="text" class="form-input" name="licenseNumber" placeholder="C123456789">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Placa del Vehículo</label>
+                            <input type="text" class="form-input" name="vehiclePlate" placeholder="ABC-123">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Modelo del Vehículo</label>
+                            <input type="text" class="form-input" name="vehicleModel" placeholder="Chevrolet NPR 2020">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Capacidad de Pasajeros</label>
+                            <input type="number" class="form-input" name="capacity" placeholder="25" min="1" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">SOAT Vigente hasta</label>
+                            <input type="date" class="form-input" name="soatDate">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Crear Cuenta</button>
+                </form>
+                <p style="text-align: center; margin-top: 1rem;">
+                    ¿Ya tienes cuenta? <a href="#" onclick="showSection('login')" style="color: var(--primary-color);">Inicia Sesión</a>
+                </p>
+            </div>
+        </section>
+
+        <!-- Dashboard Section -->
+        <section class="dashboard-section" id="dashboard">
+            <div class="dashboard-grid">
+                <aside class="sidebar">
+                    <ul class="sidebar-menu">
+                        <li class="sidebar-item active" onclick="showDashboardSection('map')">
+                            📍 Mapa en Vivo
+                        </li>
+                        <li class="sidebar-item" onclick="showDashboardSection('routes')">
+                            🚌 Mis Rutas
+                        </li>
+                        <li class="sidebar-item" onclick="showDashboardSection('students')">
+                            👨‍👩‍👧 Estudiantes
+                        </li>
+                        <li class="sidebar-item" onclick="showDashboardSection('notifications')">
+                            🔔 Notificaciones
+                        </li>
+                        <li class="sidebar-item" onclick="showDashboardSection('ratings')">
+                            ⭐ Calificaciones
+                        </li>
+                        <li class="sidebar-item" onclick="showDashboardSection('profile')">
+                            👤 Mi Perfil
+                        </li>
+                    </ul>
+                </aside>
+
+                <main class="content-area">
+                    <!-- Map View -->
+                    <div id="mapView" class="dashboard-content">
+                        <h2 style="margin-bottom: 1rem;">Seguimiento en Tiempo Real</h2>
+                        
+                        <div class="route-controls">
+                            <input type="text" class="route-input" id="originInput" placeholder="📍 Origen: Colegio San José">
+                            <input type="text" class="route-input" id="destinationInput" placeholder="📍 Destino: Barrio Villa Diana">
+                            <button class="submit-btn" style="width: auto;" onclick="calculateRoute()">Trazar Ruta</button>
+                        </div>
+
+                        <div id="map"></div>
+
+                        <div class="driver-profile">
+                            <div class="driver-header">
+                                <div class="driver-avatar">JG</div>
+                                <div class="driver-info">
+                                    <h3>Juan García</h3>
+                                    <p>⭐ 4.8 (127 viajes)</p>
+                                </div>
+                                <button class="nav-btn btn-primary" onclick="startRoute()">
+                                    ▶️ Iniciar Recorrido
+                                </button>
+                            </div>
+                            <div class="vehicle-info">
+                                <div class="vehicle-detail">
+                                    <span class="vehicle-label">Vehículo</span>
+                                    <span class="vehicle-value">Chevrolet NPR</span>
+                                </div>
+                                <div class="vehicle-detail">
+                                    <span class="vehicle-label">Placa</span>
+                                    <span class="vehicle-value">ABC-123</span>
+                                </div>
+                                <div class="vehicle-detail">
+                                    <span class="vehicle-label">SOAT</span>
+                                    <span class="vehicle-value">✅ Vigente</span>
+                                </div>
+                                <div class="vehicle-detail">
+                                    <span class="vehicle-label">Capacidad</span>
+                                    <span class="vehicle-value">25 estudiantes</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stop-marker">
+                            <div class="stop-number">1</div>
+                            <div class="stop-details">
+                                <div class="stop-name">Colegio San José</div>
+                                <div class="stop-time">6:30 AM - Salida</div>
+                            </div>
+                            <div class="stop-actions">
+                                <button class="stop-btn arrived">✓ Completado</button>
+                            </div>
+                        </div>
+
+                        <div class="stop-marker">
+                            <div class="stop-number">2</div>
+                            <div class="stop-details">
+                                <div class="stop-name">Parada Parque Central</div>
+                                <div class="stop-time">6:45 AM - Estimado</div>
+                            </div>
+                            <div class="stop-actions">
+                                <button class="stop-btn pending">En camino</button>
+                            </div>
+                        </div>
+
+                        <div class="stop-marker">
+                            <div class="stop-number">3</div>
+                            <div class="stop-details">
+                                <div class="stop-name">Barrio Villa Diana</div>
+                                <div class="stop-time">7:00 AM - Estimado</div>
+                            </div>
+                            <div class="stop-actions">
+                                <button class="stop-btn pending">Pendiente</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Routes View -->
+                    <div id="routesView" class="dashboard-content" style="display: none;">
+                        <h2 style="margin-bottom: 1rem;">Mis Rutas</h2>
+                        
+                        <div class="route-card" onclick="selectRoute('route1')">
+                            <div class="route-header">
+                                <span class="route-name">Ruta Norte - Mañana</span>
+                                <span class="route-status status-active">En Servicio</span>
+                            </div>
+                            <div class="route-info">
+                                <span>🚌 Juan García</span>
+                                <span>👥 18/25 estudiantes</span>
+                                <span>⏰ 6:30 AM</span>
+                            </div>
+                            <div class="rating-container">
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="star">★</span>
+                                <span class="rating-text">4.0 (45 reseñas)</span>
+                            </div>
+                        </div>
+
+                        <div class="route-card" onclick="selectRoute('route2')">
+                            <div class="route-header">
+                                <span class="route-name">Ruta Sur - Tarde</span>
+                                <span class="route-status status-inactive">Próxima: 2:00 PM</span>
+                            </div>
+                            <div class="route-info">
+                                <span>🚌 María López</span>
+                                <span>👥 22/25 estudiantes</span>
+                                <span>⏰ 2:00 PM</span>
+                            </div>
+                            <div class="rating-container">
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="star filled">★</span>
+                                <span class="rating-text">4.9 (78 reseñas)</span>
+                            </div>
+                        </div>
+
+                        <button class="submit-btn" onclick="showCreateRoute()">
+                            + Crear Nueva Ruta
+                        </button>
+                    </div>
+
+                    <!-- Students View -->
+                    <div id="studentsView" class="dashboard-content" style="display: none;">
+                        <h2 style="margin-bottom: 1rem;">Mis Estudiantes</h2>
+                        
+                        <div class="student-list">
+                            <div class="student-item">
+                                <div class="student-info">
+                                    <div class="student-avatar">MP</div>
+                                    <div>
+                                        <strong>María Pérez</strong>
+                                        <p style="color: #666; font-size: 0.9rem;">Grado 5° - Colegio San José</p>
+                                    </div>
+                                </div>
+                                <span class="student-status status-onboard">En el bus</span>
+                            </div>
+
+                            <div class="student-item">
+                                <div class="student-info">
+                                    <div class="student-avatar">JP</div>
+                                    <div>
+                                        <strong>Juan Pérez</strong>
+                                        <p style="color: #666; font-size: 0.9rem;">Grado 3° - Colegio San José</p>
+                                    </div>
+                                </div>
+                                <span class="student-status status-waiting">Esperando</span>
+                            </div>
+                        </div>
+
+                        <button class="submit-btn" style="margin-top: 1rem;" onclick="addStudent()">
+                            + Agregar Estudiante
+                        </button>
+                    </div>
+
+                    <!-- Notifications View -->
+                    <div id="notificationsView" class="dashboard-content" style="display: none;">
+                        <h2 style="margin-bottom: 1rem;">Notificaciones</h2>
+                        
+                        <div class="notification show" style="position: relative; animation: none;">
+                            <span class="notification-icon">🚌</span>
+                            <div>
+                                <strong>Ruta iniciada</strong>
+                                <p style="color: #666; font-size: 0.9rem;">El conductor Juan García ha iniciado el recorrido - 6:30 AM</p>
+                            </div>
+                        </div>
+
+                        <div class="notification show" style="position: relative; animation: none; margin-top: 1rem;">
+                            <span class="notification-icon">✅</span>
+                            <div>
+                                <strong>Estudiante abordó</strong>
+                                <p style="color: #666; font-size: 0.9rem;">María Pérez subió al bus en Parada Parque Central - 6:45 AM</p>
+                            </div>
+                        </div>
+
+                        <div class="notification show" style="position: relative; animation: none; margin-top: 1rem;">
+                            <span class="notification-icon">📍</span>
+                            <div>
+                                <strong>Próxima parada</strong>
+                                <p style="color: #666; font-size: 0.9rem;">El bus llegará a tu parada en aproximadamente 5 minutos</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ratings View -->
+                    <div id="ratingsView" class="dashboard-content" style="display: none;">
+                        <h2 style="margin-bottom: 1rem;">Calificar Servicio</h2>
+                        
+                        <div class="auth-card" style="box-shadow: none;">
+                            <h3>Califica el servicio de hoy</h3>
+                            <p style="color: #666; margin-bottom: 1rem;">Ruta Norte - Conductor: Juan García</p>
+                            
+                            <div class="rating-container" style="justify-content: center; font-size: 2rem;">
+                                <span class="star" onclick="setRating(1)">★</span>
+                                <span class="star" onclick="setRating(2)">★</span>
+                                <span class="star" onclick="setRating(3)">★</span>
+                                <span class="star" onclick="setRating(4)">★</span>
+                                <span class="star" onclick="setRating(5)">★</span>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 1.5rem;">
+                                <label class="form-label">Comentarios (Opcional)</label>
+                                <textarea class="form-input" rows="4" placeholder="Comparte tu experiencia..."></textarea>
+                            </div>
+
+                            <button class="submit-btn" onclick="submitRating()">Enviar Calificación</button>
+                        </div>
+
+                        <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Reseñas Recientes</h3>
+                        
+                        <div class="route-card">
+                            <div class="student-info">
+                                <div class="student-avatar">AL</div>
+                                <div>
+                                    <strong>Ana López</strong>
+                                    <div class="rating-container" style="margin: 0;">
+                                        <span class="star filled" style="font-size: 1rem;">★</span>
+                                        <span class="star filled" style="font-size: 1rem;">★</span>
+                                        <span class="star filled" style="font-size: 1rem;">★</span>
+                                        <span class="star filled" style="font-size: 1rem;">★</span>
+                                        <span class="star filled" style="font-size: 1rem;">★</span>
+                                    </div>
+                                    <p style="color: #666; margin-top: 0.5rem;">Excelente servicio, muy puntual y el conductor es muy amable con los niños.</p>
+                                    <small style="color: #999;">Hace 2 días</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile View -->
+                    <div id="profileView" class="dashboard-content" style="display: none;">
+                        <h2 style="margin-bottom: 1rem;">Mi Perfil</h2>
+                        
+                        <div class="auth-card" style="box-shadow: none;">
+                            <div class="form-group">
+                                <label class="form-label">Nombre Completo</label>
+                                <input type="text" class="form-input" value="Carlos Rodríguez" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Correo Electrónico</label>
+                                <input type="email" class="form-input" value="carlos@email.com" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Teléfono</label>
+                                <input type="tel" class="form-input" value="3001234567" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Tipo de Usuario</label>
+                                <input type="text" class="form-input" value="Padre de Familia" readonly>
+                            </div>
+                            <button class="submit-btn" onclick="editProfile()">Editar Perfil</button>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </section>
+    </div>
+
+    <!-- Emergency Button -->
+    <button class="emergency-btn" onclick="showEmergencyModal()" title="Emergencia">
+        🚨
+    </button>
+
+    <!-- Notification Toast -->
+    <div class="notification success" id="notificationToast">
+        <span class="notification-icon">✅</span>
+        <div>
+            <strong id="notificationTitle">Éxito</strong>
+            <p id="notificationMessage" style="color: #666; font-size: 0.9rem;">Operación completada correctamente</p>
+        </div>
+    </div>
+
+    <!-- Emergency Modal -->
+    <div class="modal" id="emergencyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">🚨 Emergencia</h2>
+                <button class="modal-close" onclick="closeModal('emergencyModal')">✕</button>
+            </div>
+            <p style="margin-bottom: 1rem;">Selecciona el tipo de emergencia:</p>
+            
+            <div style="display: grid; gap: 1rem;">
+                <button class="submit-btn" style="background: var(--danger-color);" onclick="callEmergency('911')">
+                    📞 Llamar al 911
+                </button>
+                <button class="submit-btn" style="background: var(--danger-color);" onclick="callEmergency('driver')">
+                    🚌 Contactar Conductor
+                </button>
+                <button class="submit-btn" style="background: var(--danger-color);" onclick="callEmergency('school')">
+                    🏫 Contactar Colegio
+                </button>
+                <button class="nav-btn btn-secondary" onclick="closeModal('emergencyModal')">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Map
+        let map;
+        let directionsService;
+        let directionsRenderer;
+        let busMarker;
+        let routePath;
+        let currentPosition = 0;
+        let animationInterval;
+
+        function initMap() {
+            // Melgar, Tolima coordinates
+            const melgar = { lat: 4.2047, lng: -74.6406 };
+            
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 14,
+                center: melgar,
+                styles: [
+                    {
+                        featureType: "all",
+                        elementType: "geometry",
+                        stylers: [{ color: "#f5f5f5" }]
+                    },
+                    {
+                        featureType: "road",
+                        elementType: "geometry",
+                        stylers: [{ color: "#ffffff" }]
+                    },
+                    {
+                        featureType: "water",
+                        elementType: "geometry",
+                        stylers: [{ color: "#c9e2f3" }]
+                    }
+                ]
+            });
+
+            directionsService = new google.maps.DirectionsService();
+            directionsRenderer = new google.maps.DirectionsRenderer({
+                map: map,
+                suppressMarkers: true,
+                polylineOptions: {
+                    strokeColor: '#FFC107',
+                    strokeWeight: 5,
+                    strokeOpacity: 0.8
+                }
+            });
+
+            // Add bus marker
+            busMarker = new google.maps.Marker({
+                position: melgar,
+                map: map,
+                title: 'Bus Escolar',
+                icon: {
+                    url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+                        <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="20" cy="20" r="18" fill="#FFC107"/>
+                            <text x="20" y="27" font-size="20" text-anchor="middle" fill="white">🚌</text>
+                        </svg>
+                    `),
+                    scaledSize: new google.maps.Size(40, 40)
+                }
+            });
+
+            // Initialize autocomplete for inputs
+            const originAutocomplete = new google.maps.places.Autocomplete(
+                document.getElementById('originInput'),
+                { componentRestrictions: { country: 'co' } }
+            );
+            
+            const destinationAutocomplete = new google.maps.places.Autocomplete(
+                document.getElementById('destinationInput'),
+                { componentRestrictions: { country: 'co' } }
+            );
+        }
+
+        // Calculate and display route
+        function calculateRoute() {
+            const origin = document.getElementById('originInput').value || 'Colegio San José, Melgar, Tolima';
+            const destination = document.getElementById('destinationInput').value || 'Barrio Villa Diana, Melgar, Tolima';
+
+            const request = {
+                origin: origin,
+                destination: destination,
+                travelMode: 'DRIVING',
+                waypoints: [
+                    { location: 'Parque Central, Melgar, Tolima', stopover: true }
+                ]
+            };
+
+            directionsService.route(request, (result, status) => {
+                if (status === 'OK') {
+                    directionsRenderer.setDirections(result);
+                    routePath = result.routes[0].overview_path;
+                    showNotification('Ruta calculada exitosamente', 'success');
+                } else {
+                    showNotification('Error al calcular la ruta', 'error');
+                }
+            });
+        }
+
+        // Start route animation
+        function startRoute() {
+            if (!routePath || routePath.length === 0) {
+                calculateRoute();
+                setTimeout(startRoute, 2000);
+                return;
+            }
+
+            showNotification('Recorrido iniciado', 'success');
+            currentPosition = 0;
+            
+            if (animationInterval) {
+                clearInterval(animationInterval);
+            }
+
+            animationInterval = setInterval(() => {
+                if (currentPosition < routePath.length) {
+                    busMarker.setPosition(routePath[currentPosition]);
+                    map.panTo(routePath[currentPosition]);
+                    currentPosition++;
+                    
+                    // Simulate notifications at certain points
+                    if (currentPosition === Math.floor(routePath.length * 0.3)) {
+                        showNotification('Bus llegando a Parque Central', 'warning');
+                    } else if (currentPosition === Math.floor(routePath.length * 0.7)) {
+                        showNotification('Bus a 5 minutos de tu parada', 'warning');
+                    } else if (currentPosition === routePath.length - 1) {
+                        showNotification('Bus ha llegado al destino', 'success');
+                        clearInterval(animationInterval);
+                    }
+                } else {
+                    clearInterval(animationInterval);
+                }
+            }, 500);
+        }
+
+        // User type selection
+        function selectUserType(type) {
+            const buttons = document.querySelectorAll('.type-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const parentFields = document.getElementById('parentFields');
+            const driverFields = document.getElementById('driverFields');
+
+            if (type === 'parent') {
+                parentFields.style.display = 'block';
+                driverFields.style.display = 'none';
+            } else {
+                parentFields.style.display = 'none';
+                driverFields.style.display = 'block';
+            }
+        }
+
+        // Section navigation
+        function showSection(section) {
+            const sections = document.querySelectorAll('.landing-section, .auth-section, .dashboard-section');
+            sections.forEach(s => s.classList.remove('active'));
+            
+            document.getElementById(section).classList.add('active');
+            
+            // Update navigation buttons
+            const loginBtn = document.getElementById('loginBtn');
+            const registerBtn = document.getElementById('registerBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            
+            if (section === 'dashboard') {
+                loginBtn.style.display = 'none';
+                registerBtn.style.display = 'none';
+                logoutBtn.style.display = 'block';
+                
+                // Initialize map when dashboard is shown
+                setTimeout(() => {
+                    if (!map) {
+                        initMap();
+                    }
+                }, 100);
+            } else {
+                loginBtn.style.display = 'block';
+                registerBtn.style.display = 'block';
+                logoutBtn.style.display = 'none';
+            }
+        }
+
+        // Dashboard section navigation
+        function showDashboardSection(section) {
+            const items = document.querySelectorAll('.sidebar-item');
+            items.forEach(item => item.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const contents = ['mapView', 'routesView', 'studentsView', 'notificationsView', 'ratingsView', 'profileView'];
+            contents.forEach(content => {
+                document.getElementById(content).style.display = 'none';
+            });
+
+            const sectionMap = {
+                'map': 'mapView',
+                'routes': 'routesView',
+                'students': 'studentsView',
+                'notifications': 'notificationsView',
+                'ratings': 'ratingsView',
+                'profile': 'profileView'
+            };
+
+            document.getElementById(sectionMap[section]).style.display = 'block';
+        }
+
+        // Authentication handlers
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = event.target[0].value;
+            const password = event.target[1].value;
+
+            // Simulate login
+            localStorage.setItem('userEmail', email);
+            localStorage.setItem('isLoggedIn', 'true');
+            
+            showNotification('Inicio de sesión exitoso', 'success');
+            showSection('dashboard');
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData);
+
+            // Simulate registration
+            localStorage.setItem('userData', JSON.stringify(data));
+            localStorage.setItem('isLoggedIn', 'true');
+            
+            showNotification('Registro exitoso', 'success');
+            showSection('dashboard');
+        }
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('userData');
+            localStorage.removeItem('userEmail');
+            
+            showNotification('Sesión cerrada', 'success');
+            showSection('landing');
+        }
+
+        // Notification system
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notificationToast');
+            const title = document.getElementById('notificationTitle');
+            const msg = document.getElementById('notificationMessage');
+            
+            notification.className = `notification ${type} show`;
+            
+            const titles = {
+                'success': '✅ Éxito',
+                'warning': '⚠️ Aviso',
+                'error': '❌ Error'
+            };
+            
+            title.textContent = titles[type] || 'Notificación';
+            msg.textContent = message;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Rating system
+        let currentRating = 0;
+
+        function setRating(rating) {
+            currentRating = rating;
+            const stars = document.querySelectorAll('#ratingsView .rating-container .star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('filled');
+                } else {
+                    star.classList.remove('filled');
+                }
+            });
+        }
+
+        function submitRating() {
+            if (currentRating === 0) {
+                showNotification('Por favor selecciona una calificación', 'warning');
+                return;
+            }
+            
+            showNotification('Calificación enviada exitosamente', 'success');
+            currentRating = 0;
+            
+            // Reset stars
+            const stars = document.querySelectorAll('#ratingsView .rating-container .star');
+            stars.forEach(star => star.classList.remove('filled'));
+        }
+
+        // Modal handlers
+        function showEmergencyModal() {
+            document.getElementById('emergencyModal').classList.add('show');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function callEmergency(type) {
+            const messages = {
+                '911': 'Conectando con servicios de emergencia...',
+                'driver': 'Llamando al conductor Juan García (300-123-4567)...',
+                'school': 'Llamando al Colegio San José (8-123-4567)...'
+            };
+            
+            showNotification(messages[type], 'warning');
+            closeModal('emergencyModal');
+            
+            // Simulate call
+            setTimeout(() => {
+                alert('📞 ' + messages[type] + '\n\nEsta es una simulación. En producción, se realizaría la llamada real.');
+            }, 500);
+        }
+
+        // Additional functions
+        function showDemo() {
+            showSection('dashboard');
+            showNotification('Modo demo activado', 'success');
+        }
+
+        function selectRoute(routeId) {
+            showDashboardSection('map');
+            showNotification('Ruta seleccionada', 'success');
+        }
+
+        function addStudent() {
+            const name = prompt('Nombre del estudiante:');
+            if (name) {
+                showNotification(`Estudiante ${name} agregado exitosamente`, 'success');
+            }
+        }
+
+        function editProfile() {
+            showNotification('Función de edición próximamente', 'warning');
+        }
+
+        function showCreateRoute() {
+            showNotification('Creación de rutas próximamente', 'warning');
+        }
+
+        // Check login status on load
+        window.addEventListener('load', () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            if (isLoggedIn === 'true') {
+                showSection('dashboard');
+            }
+            
+            // Simulate real-time notifications
+            setInterval(() => {
+                if (document.getElementById('dashboard').classList.contains('active')) {
+                    const random = Math.random();
+                    if (random < 0.1) {
+                        const messages = [
+                            'Bus en movimiento - Velocidad: 35 km/h',
+                            'Próxima parada en 2 minutos',
+                            'Estudiante confirmó asistencia',
+                            'Ruta optimizada por tráfico'
+                        ];
+                        const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+                        showNotification(randomMsg, 'warning');
+                    }
+                }
+            }, 30000); // Every 30 seconds
+        });
+
+        // Handle offline/online status
+        window.addEventListener('online', () => {
+            showNotification('Conexión restaurada', 'success');
+        });
+
+        window.addEventListener('offline', () => {
+            showNotification('Sin conexión a internet', 'error');
+        });
+
+        // Initialize Google Maps when ready
+        window.initMap = initMap;
+    </script>
+</body>
+</html>
